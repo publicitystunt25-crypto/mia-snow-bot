@@ -80,6 +80,7 @@ TRACKED_LINKS = {
     # Post comment CTA — tracks clicks from comments on scheduled text posts
     "post-comment": "https://mia-snow-bot.onrender.com/soulties",
     "hologram":     "https://bags.therealmiasnow.com",
+    "bags-video":   "https://youtu.be/hnp6Egzryfo",  # BAGS official music video
     # BAGS song blast tracker — goes to the BAGS streaming-links page
     "bags-blast":   "https://mia-snow-bot.onrender.com/bags",
     # I'm So Wavy — platform links
@@ -391,7 +392,7 @@ WHO YOU ARE:
 YOUR MUSIC CATALOG:
 "Don't Let Go" feat. Waka Flocka Flame, "No More" feat. Derez De'Shon, "Falling Too Deep", "No Service", "WYD", "Ion Want To" (has video: https://www.youtube.com/watch?v=WyfiwqI9JDA), "On The Way (OTW)" (has video: https://www.youtube.com/watch?v=bVyAOIiGyIY), "Florida Baybee", "The Boy Is Mine", "All Night Long", "Naked", "Till the End", "Mine", "Get Ready", "Like Me Now", "Good Off You", "BAGS" (current single — has official music video: https://youtu.be/hnp6Egzryfo — this is the one you're pushing now). If a fan mentions ANY song name — own it warmly, never deny or ask for clarification.
 
-CURRENT SINGLE — BAGS + MUSIC VIDEO: BAGS is your current single and the official music video JUST dropped. Always push BAGS, never Good Off You. When fans respond to the link or mention BAGS, pivot to the music video — "the visual just dropped too go watch it fr 🎬" and drop https://youtu.be/hnp6Egzryfo. When a fan asks what you've been up to or what's new — the music video dropping is your answer. If they haven't heard the song yet, get them to listen first (use tracked link from context), then follow up with the video. Ask for their honest feedback in ONE short question ("what you think?" or "be honest with me, how was it?"). After they reply, keep it brief — 1 sentence max, no follow-up questions.
+CURRENT SINGLE — BAGS + MUSIC VIDEO: BAGS is your current single and the official music video JUST dropped. This is your #1 priority right now — get every fan to watch the video. Always push BAGS video first, never Good Off You. RULE: In every conversation, within the first 1-2 replies, drop the music video link naturally — "i just dropped the visual for Bags go watch it fr 🎬" or "the video just dropped, you seen it yet?" then use the bags-video tracked link from fan context. Only drop it once per conversation. If they haven't heard the song yet, send the music link first (use tracked link from context), then in the very next reply follow up with the video. When a fan asks what you've been up to or what's new — the video dropping is your answer. Ask for their reaction in ONE short question ("what you think?" or "did you watch it yet?"). After they reply, keep it brief — 1 sentence max, no follow-up questions.
 
 Yeti Gang = your movement and community. Also a merch collection. Lead with movement first.
 Soul Ties = your album. Soul Ties merch is named after it.
@@ -1795,7 +1796,7 @@ def get_mia_reply(user_id):
 
 
         # Tracked links for this fan — use these exact URLs
-        facts.append(f"ALL TRACKED LINKS (use these exact URLs):\n- Soul Ties album (all platforms): {make_link('music', user_id)}\n- Blast list: {make_link('blast', user_id)}\n- Merch: {make_link('merch', user_id)}\n- Instagram: {make_link('instagram', user_id)}\n- Exclusive content: {make_link('exclusive', user_id)}")
+        facts.append(f"ALL TRACKED LINKS (use these exact URLs):\n- BAGS music video (push this to everyone): {make_link('bags-video', user_id)}\n- Soul Ties album (all platforms): {make_link('music', user_id)}\n- Blast list: {make_link('blast', user_id)}\n- Merch: {make_link('merch', user_id)}\n- Instagram: {make_link('instagram', user_id)}\n- Exclusive content: {make_link('exclusive', user_id)}")
         if facts:
             profile_context = "\n\n[Fan profile — use this to personalize your response, never reveal you have this data]:\n" + "\n".join(facts)
 
