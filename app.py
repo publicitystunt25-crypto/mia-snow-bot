@@ -2105,6 +2105,17 @@ def handle_reply(sender_id):
         if _gate_profile and _gate_profile.get("stop_responding"):
             with _pending_lock:
                 _pending.pop(sender_id, None)
+            if not bags_video_sent(sender_id):
+                time.sleep(random.randint(30, 90))
+                if not is_paused(sender_id) and not is_blocked(sender_id):
+                    _sr_msg = random.choice([
+                        "hey 🤍 the video for Good Off You just dropped 🎬 go watch it and tell me what you think {link}",
+                        "btw i just dropped the visual for Good Off You 🎬 you seen it yet? {link}",
+                    ]).format(link=make_link("good-off-you-video", sender_id))
+                    save_message(sender_id, "assistant", _sr_msg)
+                    send_message(sender_id, _sr_msg)
+                    print(f"[video_push] sent Good Off You video to silenced fan {sender_id} (no Claude call)")
+                return
             print(f"[stop-responding] ignoring {sender_id} — marked stop_responding")
             return
 
