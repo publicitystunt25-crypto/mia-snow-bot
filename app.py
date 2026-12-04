@@ -1037,6 +1037,20 @@ def bot_replies_today(user_id):
     return count
 
 
+def bags_video_sent(user_id):
+    """True if the BAGS video link has already gone out to this fan."""
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        "SELECT 1 FROM messages WHERE user_id = %s AND role = 'assistant' AND content LIKE %s LIMIT 1",
+        (user_id, "%/go/bags-video%")
+    )
+    found = cur.fetchone() is not None
+    cur.close()
+    conn.close()
+    return found
+
+
 def unanswered_message_count(user_id):
     """Count how many consecutive user messages have come in since the last assistant reply."""
     conn = get_conn()
@@ -2224,14 +2238,16 @@ def handle_reply(sender_id):
         is_platform_reply = any(w in combined_text for w in ["spotify", "apple music", "apple", "youtube", "soundcloud", "tidal", "amazon music", "i use spotify", "i use apple", "i listen on", "i stream on"])
 
         unanswered = unanswered_message_count(sender_id)
-        print(f"[handle_reply] {sender_id} unanswered={unanswered} funnel={funnel_complete} quiet={in_quiet_period} business={is_business}")
+        # One-time BAGS video push: overrides the quiet period, daily cap and conversation-phase throttling
+        _video_push = not bags_video_sent(sender_id)
+        print(f"[handle_reply] {sender_id} unanswered={unanswered} funnel={funnel_complete} quiet={in_quiet_period} business={is_business} video_push={_video_push}")
 
         # Safety net — never ignore someone 5+ times in a row
         safety_net_fired = unanswered >= 5
         if safety_net_fired:
             in_quiet_period = False
 
-        if in_quiet_period and not is_business and not is_platform_reply:
+        if in_quiet_period and not is_business and not is_platform_reply and not _video_push:
             # Respond after 1 unanswered message
             if unanswered < 1:
                 print(f"[quiet_period] staying quiet for {sender_id}")
@@ -2243,7 +2259,7 @@ def handle_reply(sender_id):
         _bot_replies_today = bot_replies_today(sender_id)
         _has_any_link = profile and (profile.get("sent_blast_list") or profile.get("listened_to_music") or profile.get("sent_soulties") or profile.get("sent_single"))
         _daily_cap = 3 if _has_any_link else 5
-        if _bot_replies_today >= _daily_cap and not is_business:
+        if _bot_replies_today >= _daily_cap and not is_business and not _video_push:
             print(f"[daily_cap] silencing {sender_id} — {_bot_replies_today} bot replies today (cap={_daily_cap})")
             for msg in messages:
                 save_message(sender_id, "user", msg)
@@ -2267,6 +2283,25 @@ def handle_reply(sender_id):
         # Conversation lifecycle phase check
         convo_action, phase_delay = get_convo_action(sender_id, profile, unanswered, is_business)
         print(f"[convo_phase] {sender_id} action={convo_action} phase_delay={phase_delay}")
+
+        if _video_push:
+            convo_action = 'respond'
+            phase_delay = random.randint(30, 90)
+
+        def _push_video():
+            if not _video_push:
+                return
+            time.sleep(random.randint(6, 15))
+            if is_paused(sender_id) or is_blocked(sender_id) or sender_id in _manual_replied:
+                return
+            _video_msg = random.choice([
+                "oh and the video for Bags just dropped 🎬 go watch it and tell me what you think {link}",
+                "btw i just dropped the visual for Bags 🎬 you seen it yet? {link}",
+                "the Bags video is out now fr 🎬 let me know what you think {link}",
+            ]).format(link=make_link("bags-video", sender_id))
+            save_message(sender_id, "assistant", _video_msg)
+            send_message(sender_id, _video_msg)
+            print(f"[video_push] sent BAGS video to {sender_id}")
 
         if convo_action == 'skip':
             # Override skip if fan is explicitly asking for music/a link
@@ -2337,6 +2372,7 @@ def handle_reply(sender_id):
                 save_message(sender_id, "assistant", _shortcut_reply)
                 send_message(sender_id, _shortcut_reply)
             print(f"[shortcut] sent '{_shortcut_reply}' to {sender_id} — skipped Claude")
+            _push_video()
             return
 
         # ── Song appreciation shortcut — fan reacted positively to new drop ──
@@ -2382,6 +2418,7 @@ def handle_reply(sender_id):
                 save_message(sender_id, "assistant", _app_reply)
                 send_message(sender_id, _app_reply)
                 print(f"[song_appreciation] sent appreciation to {sender_id}")
+                _push_video()
             return
 
         # ── Compliment / small talk shortcut (skip Claude for simple messages) ──
@@ -2423,6 +2460,7 @@ def handle_reply(sender_id):
                     save_message(sender_id, "assistant", _shortcut_reply)
                     send_message(sender_id, _shortcut_reply)
                 print(f"[shortcut_compliment] sent preset to {sender_id} — skipped Claude")
+                _push_video()
                 return
         # ────────────────────────────────────────────────────────────────────
 
@@ -2506,6 +2544,9 @@ def handle_reply(sender_id):
         else:
             save_message(sender_id, "assistant", reply)
             send_message(sender_id, reply)
+
+        if "/go/bags-video" not in reply:
+            _push_video()
 
         # Flag sent_single if the reply contains the single link
         if ("/go/single" in reply or "fanlink.tv/xiAa" in reply) and profile and not profile.get("sent_single"):
