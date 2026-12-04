@@ -6672,6 +6672,42 @@ def send_dm_single():
     return jsonify({"ok": True, "user_id": user_id})
 
 
+@app.route("/dashboard/video-catchup", methods=["POST"])
+def video_catchup():
+    """Send the Good Off You video to fans whose latest message is unanswered and recent."""
+    if request.args.get("password", "") != DASHBOARD_PASSWORD:
+        return jsonify({"error": "unauthorized"}), 401
+    minutes = max(1, min(int(request.args.get("minutes", 60)), 240))
+    dry_run = request.args.get("dry_run", "1") != "0"
+    conn = get_conn(); cur = conn.cursor()
+    cur.execute("""
+        SELECT m.user_id, m.content, m.created_at FROM messages m
+        JOIN (SELECT user_id, MAX(id) AS mid FROM messages
+              WHERE created_at >= NOW() - (%s || ' minutes')::interval GROUP BY user_id) x ON m.id = x.mid
+        LEFT JOIN fan_profiles fp ON fp.user_id = m.user_id
+        WHERE m.role = 'user'
+          AND COALESCE(fp.is_blocked, FALSE) = FALSE
+          AND COALESCE(fp.flagged_beggar, FALSE) = FALSE
+        ORDER BY m.created_at
+    """, (str(minutes),))
+    rows = cur.fetchall(); cur.close(); conn.close()
+    targets = [r for r in rows if not is_paused(r[0]) and not bags_video_sent(r[0])]
+    result = [{"user_id": r[0], "last_msg": r[1][:80], "at": str(r[2])} for r in targets]
+    if dry_run:
+        return jsonify({"dry_run": True, "count": len(result), "targets": result})
+    sent = []
+    for uid, _, _ in targets:
+        msg = random.choice([
+            "hey 🤍 the video for Good Off You just dropped 🎬 go watch it and tell me what you think {link}",
+            "heyyy 🤍 i just dropped the visual for Good Off You 🎬 you seen it yet? {link}",
+        ]).format(link=make_link("good-off-you-video", uid))
+        save_message(uid, "assistant", msg)
+        send_message(uid, msg)
+        sent.append(uid)
+        time.sleep(1.5)
+    return jsonify({"dry_run": False, "sent": len(sent), "user_ids": sent})
+
+
 @app.route("/internal/recent-convos")
 def internal_recent_convos():
     """Return last 5 messages from the 20 most recently active fans."""
