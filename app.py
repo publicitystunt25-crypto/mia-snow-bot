@@ -5565,6 +5565,14 @@ def webhook():
                         ])
                         save_message(sender_id, "assistant", _greet)
                         send_message(sender_id, _greet)
+                        # Follow with the Good Off You video so quiet openers still get something to tap
+                        try:
+                            time.sleep(random.randint(4, 9))
+                            _vid = f"the video for Good Off You just dropped 🎬 go watch it and tell me what you think {make_link('good-off-you-video', sender_id)}"
+                            save_message(sender_id, "assistant", _vid)
+                            send_message(sender_id, _vid)
+                        except Exception as _ve:
+                            print(f"[referral] video follow-up error: {_ve}")
                         continue
                 except Exception as _me:
                     print(f"[referral] ref save error: {_me}")
