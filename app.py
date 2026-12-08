@@ -5280,6 +5280,43 @@ def tracked_link(name):
     return _redirect(destination)
 
 
+@app.route("/api/link-clicks")
+def api_link_clicks():
+    """Read-only click stats for outside tools (e.g. the Mia posting tool).
+    Auth: ?key=<LINK_STATS_KEY env> (preferred) or the dashboard password.
+    Params: days (default 7), source (optional), link (optional)."""
+    _key = os.environ.get("LINK_STATS_KEY", "")
+    _given = request.args.get("key", "") or request.args.get("password", "")
+    if not (_given and (_given == DASHBOARD_PASSWORD or (_key and _given == _key))):
+        return jsonify({"error": "unauthorized"}), 401
+    try:
+        days = max(1, min(int(request.args.get("days", "7")), 90))
+    except ValueError:
+        days = 7
+    source = request.args.get("source", "").strip()
+    link = request.args.get("link", "").strip()
+    where = ["clicked_at > NOW() - make_interval(days => %s)"]
+    params = [days]
+    if source:
+        where.append("source = %s"); params.append(source)
+    if link:
+        where.append("link_name = %s"); params.append(link)
+    w = " AND ".join(where)
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute(f"SELECT COUNT(*) FROM link_clicks WHERE {w}", params)
+        total = cur.fetchone()[0]
+        cur.execute(f"SELECT link_name, source, COUNT(*) FROM link_clicks WHERE {w} GROUP BY 1,2 ORDER BY 3 DESC", params)
+        by_link = [{"link": a, "source": b, "clicks": c} for a, b, c in cur.fetchall()]
+        cur.execute(f"""SELECT DATE(clicked_at AT TIME ZONE 'America/New_York') d, COUNT(*)
+                        FROM link_clicks WHERE {w} GROUP BY 1 ORDER BY 1""", params)
+        by_day = {str(d): c for d, c in cur.fetchall()}
+    finally:
+        cur.close(); conn.close()
+    return jsonify({"days": days, "source": source or None, "link": link or None,
+                    "total": total, "by_link_source": by_link, "by_day": by_day})
+
+
 # ── Webhook ───────────────────────────────────────────────────────────────────
 
 @app.route("/")
