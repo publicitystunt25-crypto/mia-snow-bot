@@ -70,7 +70,7 @@ TRACKED_LINKS = {
     "new-drop":     "https://fanlink.tv/xkuh",  # BAGS — new drop blast
     # TikTok bio landing page + its buttons (each tracked separately, tapped with ?source=tiktok)
     "tiktok":       "https://mia-snow-bot.onrender.com/tiktok",
-    "tt-youtube":   "https://www.youtube.com/watch?v=LoTvEyVfaXo&list=OLAK5uy_kE8VPDLHF2SG65CUeBIPhZaFVKmNNXiLw",
+    "tt-youtube":   "https://youtu.be/hnp6Egzryfo",  # Good Off You official music video
     "tt-spotify":   "https://open.spotify.com/album/1NG9bjlWHrFboZDHubN1nH",
     "tt-apple":     "https://music.apple.com/us/album/soul-ties/1860576710",
     "tt-instagram": "https://www.instagram.com/therealmiasnow",
