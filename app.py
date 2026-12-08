@@ -5203,13 +5203,15 @@ def tiktok_landing():
 <title>Mia Snow</title>
 <meta property="og:title" content="Mia Snow">
 <meta property="og:description" content="Listen to Soul Ties, follow on Instagram, or message me.">
+<meta property="og:image" content="https://mia-snow-bot.onrender.com/static/soulties-cover.jpg">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap">
 <style>
   :root { --bg:#0a0608; --surface:#130c10; --surface2:#1a1016; --rose:#c4587a; --rose-dim:#7a3550; --fg:#f0e8ec; --fg2:#8a7080; --border:#1e1218; color-scheme: dark; }
   * { box-sizing:border-box; margin:0; padding:0; }
   body { background:var(--bg); color:var(--fg); font-family:'DM Sans',system-ui,sans-serif; padding:56px 16px 72px; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
   .wrap { width:100%; max-width:400px; display:flex; flex-direction:column; align-items:center; }
-  .name { font-family:'Bebas Neue','Arial Black',sans-serif; font-size:3rem; letter-spacing:.08em; line-height:1; }
+  .cover { width:min(300px,76vw); aspect-ratio:1; border-radius:8px; overflow:hidden; margin-bottom:22px; box-shadow:0 0 0 1px rgba(196,88,122,.15),0 8px 32px rgba(0,0,0,.7),0 24px 64px rgba(196,88,122,.1); }
+  .cover img { width:100%; height:100%; object-fit:cover; display:block; }
   .rule { width:32px; height:1px; background:linear-gradient(90deg,transparent,var(--rose-dim),transparent); margin:12px auto 10px; }
   .sub { font-size:.78rem; font-weight:500; letter-spacing:.22em; text-transform:uppercase; color:var(--fg2); margin-bottom:30px; text-align:center; }
   .links { width:100%; display:flex; flex-direction:column; gap:10px; }
@@ -5227,9 +5229,8 @@ def tiktok_landing():
 </head>
 <body>
 <div class="wrap">
-  <div class="name">Mia Snow</div>
-  <div class="rule"></div>
-  <div class="sub">Soul Ties &middot; Out Now</div>
+  <div class="cover"><img src="/static/soulties-cover.jpg" alt="Soul Ties - Mia Snow"></div>
+  <div class="sub">New album &middot; Out Now</div>
   <div class="links">
     <a class="btn" href="/go/tt-youtube?source=tiktok"><div class="ic ic-yt">&#9654;</div><span class="label">YouTube</span><span class="cta">Watch</span></a>
     <a class="btn" href="/go/tt-spotify?source=tiktok"><div class="ic ic-sp">S</div><span class="label">Spotify</span><span class="cta">Play</span></a>
