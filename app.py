@@ -68,11 +68,19 @@ TRACKED_LINKS = {
     "single-spotify": "https://fanlink.tv/xkuh",  # BAGS — Spotify
     "sms-blast":    "https://fanlink.tv/xkuh",  # BAGS — SMS blast tracker
     "new-drop":     "https://fanlink.tv/xkuh",  # BAGS — new drop blast
+    # TikTok bio landing page + its buttons (each tracked separately, tapped with ?source=tiktok)
+    "tiktok":       "https://mia-snow-bot.onrender.com/tiktok",
+    "tt-youtube":   "https://www.youtube.com/watch?v=LoTvEyVfaXo&list=OLAK5uy_kE8VPDLHF2SG65CUeBIPhZaFVKmNNXiLw",
+    "tt-spotify":   "https://open.spotify.com/album/1NG9bjlWHrFboZDHubN1nH",
+    "tt-apple":     "https://music.apple.com/us/album/soul-ties/1860576710",
+    "tt-instagram": "https://www.instagram.com/therealmiasnow",
+    "tt-messenger": "https://m.me/399823799880555",
     # Traffic source links — all go to messenger, tracked separately
-    "src-ig":     "https://m.me/therealmiasnow1",
-    "src-tiktok": "https://m.me/therealmiasnow1",
-    "src-twitter": "https://m.me/therealmiasnow1",
-    "src-email":  "https://m.me/therealmiasnow1",
+    # (m.me/therealmiasnow1 is NOT Mia's page — it dumped people on messenger.com; 399823799880555 is her page id)
+    "src-ig":     "https://m.me/399823799880555",
+    "src-tiktok": "https://m.me/399823799880555",
+    "src-twitter": "https://m.me/399823799880555",
+    "src-email":  "https://m.me/399823799880555",
     # Facebook ad — sends to BAGS, tracks ad traffic
     "src-fb-ad":  "https://fanlink.tv/xkuh",
     # BAGS post tracker
@@ -5181,6 +5189,58 @@ body{background:#060604;color:#F0EAD8;font-family:'DM Sans',system-ui,sans-serif
 </body>
 </html>"""
     page = page.replace("IMG_PLACEHOLDER", img)
+    return page, 200, {"Content-Type": "text/html; charset=utf-8"}
+
+
+@app.route("/tiktok")
+def tiktok_landing():
+    """Landing page for the TikTok bio link. Every button is its own tracked /go/ link (source=tiktok)."""
+    page = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mia Snow</title>
+<meta property="og:title" content="Mia Snow">
+<meta property="og:description" content="Listen to Soul Ties, follow on Instagram, or message me.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500;600&display=swap">
+<style>
+  :root { --bg:#0a0608; --surface:#130c10; --surface2:#1a1016; --rose:#c4587a; --rose-dim:#7a3550; --fg:#f0e8ec; --fg2:#8a7080; --border:#1e1218; color-scheme: dark; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:var(--bg); color:var(--fg); font-family:'DM Sans',system-ui,sans-serif; padding:56px 16px 72px; display:flex; flex-direction:column; align-items:center; min-height:100vh; }
+  .wrap { width:100%; max-width:400px; display:flex; flex-direction:column; align-items:center; }
+  .name { font-family:'Bebas Neue','Arial Black',sans-serif; font-size:3rem; letter-spacing:.08em; line-height:1; }
+  .rule { width:32px; height:1px; background:linear-gradient(90deg,transparent,var(--rose-dim),transparent); margin:12px auto 10px; }
+  .sub { font-size:.78rem; font-weight:500; letter-spacing:.22em; text-transform:uppercase; color:var(--fg2); margin-bottom:30px; text-align:center; }
+  .links { width:100%; display:flex; flex-direction:column; gap:10px; }
+  .btn { display:flex; align-items:center; gap:13px; width:100%; padding:14px 16px; background:var(--surface); border:1px solid var(--border); border-radius:12px; color:var(--fg); text-decoration:none; transition:background .12s,border-color .12s,transform .1s; }
+  .btn:hover { background:var(--surface2); border-color:rgba(196,88,122,.3); transform:translateY(-1px); }
+  .btn:active { transform:scale(.98); }
+  .ic { width:36px; height:36px; border-radius:9px; display:flex; align-items:center; justify-content:center; flex-shrink:0; font-weight:700; color:#fff; font-size:1rem; }
+  .label { flex:1; font-size:.95rem; font-weight:500; }
+  .cta { font-size:.68rem; font-weight:600; letter-spacing:.12em; text-transform:uppercase; color:var(--rose); padding:3px 10px; border:1px solid rgba(196,88,122,.3); border-radius:20px; }
+  .ic-yt { background:#FF0000; } .ic-sp { background:#1DB954; } .ic-ap { background:linear-gradient(135deg,#F93D6E,#BD3ACC); }
+  .ic-ig { background:linear-gradient(45deg,#F9A13A,#E1306C,#833AB4); } .ic-ms { background:linear-gradient(135deg,#00B2FF,#006AFF); }
+  .msg { margin-top:10px; border-color:rgba(196,88,122,.4); background:linear-gradient(135deg,#1a0f15,#130c10); }
+  .footer { margin-top:44px; font-size:.68rem; letter-spacing:.16em; text-transform:uppercase; color:var(--fg2); text-align:center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="name">Mia Snow</div>
+  <div class="rule"></div>
+  <div class="sub">Soul Ties &middot; Out Now</div>
+  <div class="links">
+    <a class="btn" href="/go/tt-youtube?source=tiktok"><div class="ic ic-yt">&#9654;</div><span class="label">YouTube</span><span class="cta">Watch</span></a>
+    <a class="btn" href="/go/tt-spotify?source=tiktok"><div class="ic ic-sp">S</div><span class="label">Spotify</span><span class="cta">Play</span></a>
+    <a class="btn" href="/go/tt-apple?source=tiktok"><div class="ic ic-ap">&#9835;</div><span class="label">Apple Music</span><span class="cta">Play</span></a>
+    <a class="btn" href="/go/tt-instagram?source=tiktok"><div class="ic ic-ig">IG</div><span class="label">Instagram</span><span class="cta">Follow</span></a>
+    <a class="btn msg" href="/go/tt-messenger?source=tiktok"><div class="ic ic-ms">&#128172;</div><span class="label">Message me</span><span class="cta">Chat</span></a>
+  </div>
+  <div class="footer">Mia Snow</div>
+</div>
+</body>
+</html>"""
     return page, 200, {"Content-Type": "text/html; charset=utf-8"}
 
 
