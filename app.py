@@ -5337,6 +5337,9 @@ def tracked_link(name):
             print(f"[link_click] {user_id} clicked {name} via {source}")
         except Exception as e:
             print(f"[link_click] error: {e}")
+    # TikTok traffic on the Soul Ties link lands on the TikTok page (one tracked button per platform)
+    if name == "soulties" and source.lower().startswith("tiktok"):
+        return _redirect("/tiktok")
     return _redirect(destination)
 
 
