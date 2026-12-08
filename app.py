@@ -5417,6 +5417,29 @@ def delete_test_clicks():
     return jsonify({"dry_run": dry, "matching": rows, "deleted": deleted})
 
 
+@app.route("/dashboard/tiktok-fans")
+def tiktok_fans():
+    """Fans who came through a TikTok m.me ref link, with their conversation. Read-only."""
+    if request.args.get("password", "") != DASHBOARD_PASSWORD:
+        return jsonify({"error": "unauthorized"}), 401
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute("CREATE TABLE IF NOT EXISTS fan_refs (user_id TEXT PRIMARY KEY, ref TEXT NOT NULL, created_at TIMESTAMP DEFAULT NOW())")
+        conn.commit()
+        cur.execute("""SELECT r.user_id, r.ref, r.created_at, f.fb_name, f.total_messages
+                       FROM fan_refs r LEFT JOIN fan_profiles f ON f.user_id = r.user_id
+                       WHERE r.ref LIKE 'tt-%%' ORDER BY r.created_at DESC""")
+        fans = []
+        for uid, ref, at, name, total in cur.fetchall():
+            cur.execute("SELECT role, content, created_at FROM messages WHERE user_id = %s ORDER BY created_at, id", (uid,))
+            msgs = [{"role": a, "text": (b or "")[:300], "at": str(c)} for a, b, c in cur.fetchall()]
+            fans.append({"user_id": uid, "name": name, "ref": ref, "first_seen": str(at),
+                         "fan_messages": sum(1 for m in msgs if m["role"] == "user"), "messages": msgs})
+    finally:
+        cur.close(); conn.close()
+    return jsonify({"count": len(fans), "replied": sum(1 for f in fans if f["fan_messages"] > 0), "fans": fans})
+
+
 @app.route("/api/link-clicks")
 def api_link_clicks():
     """Read-only click stats for outside tools (e.g. the Mia posting tool).
