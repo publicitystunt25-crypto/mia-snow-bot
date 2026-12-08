@@ -1634,6 +1634,11 @@ def get_mia_reply(user_id):
         if _is_ig_referral and _is_new_fan:
             facts.append("INSTAGRAM FAN: This person came from your Instagram. Open warm and grateful — something like 'hey!! glad you clicked fr, i don't do this with everybody so i fw you already 🤍 what's your name' or 'aw you came from the gram? that means a lot fr, what's good' — make them feel like clicking was the right move. Ask their name or where they're from to keep it going.")
 
+        # TikTok referral (m.me ?ref=tt-...)
+        _fan_ref = get_fan_ref(user_id) if user_id else ""
+        if _fan_ref.startswith("tt-") and _is_new_fan:
+            facts.append("TIKTOK FAN: This person came to you from your TikTok page (their first tap was the Message me button). Open warm and glad they came over from TikTok. You can say something like 'heyy glad you came through from tiktok 🖤'. Ask what they're into / what they've heard, then guide them like any new fan. Do not mention tracking, links or 'ref'. Keep it short and natural.")
+
         # Listened status
         if profile.get("listened_to_music"):
             facts.append("CONFIRMED LISTENER: This person has already listened to your music. Do NOT send the music link again. Do NOT push them toward the music or act like they haven't heard it. They already listened — treat them accordingly and just vibe. If you haven't asked which song they heard yet, ask naturally using varied phrasing ('which one you was feeling', 'which track you fw', 'which song you checked out'). If they didn't specify that's fine — don't keep pushing.")
@@ -5192,6 +5197,31 @@ body{background:#060604;color:#F0EAD8;font-family:'DM Sans',system-ui,sans-serif
     return page, 200, {"Content-Type": "text/html; charset=utf-8"}
 
 
+def save_fan_ref(user_id, ref):
+    """Remember which m.me ref link a fan came through. True only the first time we see this fan."""
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute("CREATE TABLE IF NOT EXISTS fan_refs (user_id TEXT PRIMARY KEY, ref TEXT NOT NULL, created_at TIMESTAMP DEFAULT NOW())")
+        cur.execute("INSERT INTO fan_refs (user_id, ref) VALUES (%s, %s) ON CONFLICT (user_id) DO NOTHING", (user_id, ref))
+        first = cur.rowcount > 0
+        conn.commit()
+        return first
+    finally:
+        cur.close(); conn.close()
+
+
+def get_fan_ref(user_id):
+    try:
+        conn = get_conn(); cur = conn.cursor()
+        cur.execute("CREATE TABLE IF NOT EXISTS fan_refs (user_id TEXT PRIMARY KEY, ref TEXT NOT NULL, created_at TIMESTAMP DEFAULT NOW())")
+        cur.execute("SELECT ref FROM fan_refs WHERE user_id = %s", (user_id,))
+        r = cur.fetchone()
+        conn.commit(); cur.close(); conn.close()
+        return r[0] if r else ""
+    except Exception:
+        return ""
+
+
 @app.route("/tiktok")
 def tiktok_landing():
     """Landing page for the TikTok bio link. Every button is its own tracked /go/ link (source=tiktok)."""
@@ -5338,6 +5368,11 @@ def tracked_link(name):
             print(f"[link_click] {user_id} clicked {name} via {source}")
         except Exception as e:
             print(f"[link_click] error: {e}")
+    # Messenger button: pass a ref so the webhook knows which TikTok link this person came from
+    if name == "tt-messenger":
+        import re as _re2
+        _ref = "tt-" + (_re2.sub(r"[^A-Za-z0-9_-]", "", source) or "tiktok")[:40]
+        destination = f"{destination}?ref={_ref}"
     # TikTok traffic on the Soul Ties link lands on the TikTok page (one tracked button per platform)
     if name == "soulties" and source.lower().startswith("tiktok"):
         return _redirect("/tiktok")
@@ -5516,8 +5551,29 @@ def webhook():
                 except Exception as _re:
                     print(f"[referral] db error: {_re}")
 
+            # m.me ?ref= links (TikTok): remember where this person came from
+            _mref = (_referral or {}).get("ref") or (event.get("postback", {}).get("referral", {}) or {}).get("ref") or ""
+            if _mref and not event.get("message", {}).get("is_echo"):
+                try:
+                    _first_ref = save_fan_ref(sender_id, _mref)
+                    print(f"[referral] {sender_id} came via ref={_mref} (first={_first_ref})")
+                    # Arrived without a typed message (tapped Get Started / opened the chat): greet once, tailored
+                    if _first_ref and _mref.startswith("tt-") and not event.get("message", {}).get("text") and not get_history(sender_id):
+                        _greet = random.choice([
+                            "heyy 🖤 saw you came through from tiktok, glad you hit me up. what's your name?",
+                            "hey!! you came from tiktok right?? 🖤 what's good, what's your name?",
+                        ])
+                        save_message(sender_id, "assistant", _greet)
+                        send_message(sender_id, _greet)
+                        continue
+                except Exception as _me:
+                    print(f"[referral] ref save error: {_me}")
+
             msg_obj = event.get("message", {})
             text = msg_obj.get("text")
+
+            if not text and _mref.startswith("tt-") and not msg_obj:
+                continue  # referral/postback only — never answer it with an emoji
 
             if not text:
                 if not msg_obj.get("is_echo"):
