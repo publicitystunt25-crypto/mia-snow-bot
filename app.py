@@ -1059,6 +1059,21 @@ def bags_video_sent(user_id):
     return found
 
 
+TIKTOK_VIDEO_AFTER = 6  # TikTok fans get the Good Off You push only once they've sent this many messages
+
+
+def tiktok_video_hold(user_id):
+    """True while a TikTok-referred fan is still too new (fewer than TIKTOK_VIDEO_AFTER messages) for the video push."""
+    if not get_fan_ref(user_id).startswith("tt-"):
+        return False
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute("SELECT COUNT(*) FROM messages WHERE user_id = %s AND role = 'user'", (user_id,))
+        return cur.fetchone()[0] < TIKTOK_VIDEO_AFTER
+    finally:
+        cur.close(); conn.close()
+
+
 def unanswered_message_count(user_id):
     """Count how many consecutive user messages have come in since the last assistant reply."""
     conn = get_conn()
@@ -1638,6 +1653,9 @@ def get_mia_reply(user_id):
         _fan_ref = get_fan_ref(user_id) if user_id else ""
         if _fan_ref.startswith("tt-") and _is_new_fan:
             facts.append("TIKTOK FAN: This person came to you from your TikTok page (their first tap was the Message me button). Open warm and glad they came over from TikTok. You can say something like 'heyy glad you came through from tiktok 🖤'. Ask what they're into / what they've heard, then guide them like any new fan. Do not mention tracking, links or 'ref'. Keep it short and natural.")
+
+        if _fan_ref.startswith("tt-") and (profile.get("total_messages") or 0) < TIKTOK_VIDEO_AFTER:
+            facts.append("TIKTOK FAN — HOLD THE VIDEO: This overrides the rule about dropping the Good Off You video in your first 1-2 replies. Do NOT send the video link or any music link yet. Build rapport first: be warm, ask about them, react to what they say. The video comes later once the conversation is warm.")
 
         # Listened status
         if profile.get("listened_to_music"):
@@ -2263,7 +2281,7 @@ def handle_reply(sender_id):
 
         unanswered = unanswered_message_count(sender_id)
         # One-time BAGS video push: overrides the quiet period, daily cap and conversation-phase throttling
-        _video_push = not bags_video_sent(sender_id)
+        _video_push = not bags_video_sent(sender_id) and not tiktok_video_hold(sender_id)
         print(f"[handle_reply] {sender_id} unanswered={unanswered} funnel={funnel_complete} quiet={in_quiet_period} business={is_business} video_push={_video_push}")
 
         # Safety net — never ignore someone 5+ times in a row
