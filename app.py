@@ -5344,6 +5344,26 @@ def tracked_link(name):
     return _redirect(destination)
 
 
+@app.route("/dashboard/delete-test-clicks", methods=["POST"])
+def delete_test_clicks():
+    """Delete link_clicks rows tagged as tests (source ending in '-test'). dry_run=1 only counts."""
+    if request.args.get("password", "") != DASHBOARD_PASSWORD:
+        return jsonify({"error": "unauthorized"}), 401
+    dry = request.args.get("dry_run", "1") != "0"
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute("SELECT link_name, source, COUNT(*) FROM link_clicks WHERE source LIKE %s GROUP BY 1,2 ORDER BY 1", ("%-test",))
+        rows = [{"link": a, "source": b, "clicks": c} for a, b, c in cur.fetchall()]
+        deleted = 0
+        if not dry:
+            cur.execute("DELETE FROM link_clicks WHERE source LIKE %s", ("%-test",))
+            deleted = cur.rowcount
+            conn.commit()
+    finally:
+        cur.close(); conn.close()
+    return jsonify({"dry_run": dry, "matching": rows, "deleted": deleted})
+
+
 @app.route("/api/link-clicks")
 def api_link_clicks():
     """Read-only click stats for outside tools (e.g. the Mia posting tool).
