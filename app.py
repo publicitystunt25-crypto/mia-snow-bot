@@ -5261,7 +5261,7 @@ def chat_bridge():
  <h1>Message Mia &#128172;</h1>
  <p>Tap the button to open Messenger and say hi.</p>
  <a id="app" class="b main" href="#">Open Messenger</a>
- <a id="web" class="b alt" href="#">Open in browser instead</a>
+ <a id="web" class="b alt" href="#">Open in Safari</a>
  <div class="tip"><b>Not opening?</b> Tap the <b>&bull;&bull;&bull;</b> (top right) &rarr; <b>Open in browser</b>, then tap the button again.</div>
 </div>
 <script>
@@ -5274,7 +5274,9 @@ def chat_bridge():
  function beacon(n){ try{ fetch("/go/"+n+"?source=tiktok",{mode:"no-cors",redirect:"manual",keepalive:true}); }catch(e){} }
  var a=document.getElementById("app"), w=document.getElementById("web");
  a.href=appLink; a.addEventListener("click",function(){ beacon("tt-messenger-app"); });
- w.href=web; w.addEventListener("click",function(){ beacon("tt-messenger-web"); });
+ var ios=/iPhone|iPad|iPod/i.test(ua);
+ w.href = ios ? "x-safari-"+web : web;   // iOS: ask Safari to open it directly
+ w.addEventListener("click",function(){ beacon("tt-messenger-web"); });
 </script></body></html>""".replace("__REF__", ref)
     return page, 200, {"Content-Type": "text/html; charset=utf-8"}
 
