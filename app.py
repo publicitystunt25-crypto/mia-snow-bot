@@ -1076,6 +1076,24 @@ def tiktok_video_hold(user_id):
         cur.close(); conn.close()
 
 
+_MUSIC_LINK_PATTERNS = ["%/go/music%", "%/go/soulties%", "%/go/good-off-you-video%", "%/go/spotify%", "%/go/apple%",
+                        "%/go/youtube%", "%/go/single%", "%/go/otw%", "%/go/ionwantto%", "%/go/wavy%", "%/go/bags%",
+                        "%/go/new-drop%", "%/go/tt-%", "%/soulties%", "%fanlink.tv%"]
+
+
+def music_link_awaiting(user_id, listened=False):
+    """True when a music/video link already went to this fan and they haven't confirmed they watched/listened."""
+    if listened:
+        return False
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute("SELECT 1 FROM messages WHERE user_id = %s AND role = 'assistant' AND content ILIKE ANY(%s) LIMIT 1",
+                    (user_id, _MUSIC_LINK_PATTERNS))
+        return cur.fetchone() is not None
+    finally:
+        cur.close(); conn.close()
+
+
 def unanswered_message_count(user_id):
     """Count how many consecutive user messages have come in since the last assistant reply."""
     conn = get_conn()
@@ -1658,6 +1676,9 @@ def get_mia_reply(user_id):
 
         if _fan_ref.startswith("tt-") and (profile.get("total_messages") or 0) < TIKTOK_VIDEO_AFTER:
             facts.append("TIKTOK FAN — HOLD THE VIDEO: This overrides the rule about dropping the Good Off You video in your first 1-2 replies. Do NOT send the video link or any music link yet. Build rapport first: be warm, ask about them, react to what they say. The video comes later once the conversation is warm.")
+
+        if music_link_awaiting(user_id, bool(profile.get("listened_to_music"))):
+            facts.append("ONE MUSIC LINK AT A TIME: A music/video link has already been sent to this person and they have NOT confirmed they watched or listened. Do NOT send ANY other music-related link (Soul Ties, the Good Off You video, Spotify, Apple, YouTube, singles, etc.) until they tell you they watched or listened to the first one. This overrides every rule about dropping the video or pushing music. You may ask once, casually, if they got a chance to check it out — otherwise just keep the conversation natural.")
 
         # Listened status
         if profile.get("listened_to_music"):
@@ -2283,7 +2304,8 @@ def handle_reply(sender_id):
 
         unanswered = unanswered_message_count(sender_id)
         # One-time BAGS video push: overrides the quiet period, daily cap and conversation-phase throttling
-        _video_push = not bags_video_sent(sender_id) and not tiktok_video_hold(sender_id)
+        _video_push = (not bags_video_sent(sender_id) and not tiktok_video_hold(sender_id)
+                       and not music_link_awaiting(sender_id, bool(profile and profile.get('listened_to_music'))))
         print(f"[handle_reply] {sender_id} unanswered={unanswered} funnel={funnel_complete} quiet={in_quiet_period} business={is_business} video_push={_video_push}")
 
         # Safety net — never ignore someone 5+ times in a row
@@ -2334,6 +2356,10 @@ def handle_reply(sender_id):
 
         def _push_video():
             if not _video_push:
+                return
+            # Re-check now: the main reply may have just sent a music link, and only one goes out until they confirm
+            if music_link_awaiting(sender_id, bool(profile and profile.get("listened_to_music"))):
+                print(f"[video_push] skipped for {sender_id} — another music link is awaiting confirmation")
                 return
             time.sleep(random.randint(6, 15))
             if is_paused(sender_id) or is_blocked(sender_id) or sender_id in _manual_replied:
