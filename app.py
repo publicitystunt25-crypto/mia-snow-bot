@@ -74,7 +74,9 @@ TRACKED_LINKS = {
     "tt-spotify":   "https://open.spotify.com/album/1NG9bjlWHrFboZDHubN1nH",
     "tt-apple":     "https://music.apple.com/us/album/soul-ties/1860576710",
     "tt-instagram": "https://www.instagram.com/therealmiasnow",
-    "tt-messenger": "https://m.me/399823799880555",
+    "tt-messenger": "https://mia-snow-bot.onrender.com/chat",  # bridge page (TikTok's browser can't open m.me directly)
+    "tt-messenger-app": "https://m.me/399823799880555",  # tapped "Open Messenger" on the bridge page
+    "tt-messenger-web": "https://m.me/399823799880555",  # tapped the browser fallback on the bridge page
     # Traffic source links — all go to messenger, tracked separately
     # (m.me/therealmiasnow1 is NOT Mia's page — it dumped people on messenger.com; 399823799880555 is her page id)
     "src-ig":     "https://m.me/399823799880555",
@@ -5238,6 +5240,43 @@ def get_fan_ref(user_id):
         return r[0] if r else ""
     except Exception:
         return ""
+
+
+@app.route("/chat")
+def chat_bridge():
+    """Opens Mia's Messenger chat from inside TikTok's in-app browser, which blocks m.me / messenger.com."""
+    import re as _re3
+    ref = _re3.sub(r"[^A-Za-z0-9_-]", "", request.args.get("ref", "tt-tiktok"))[:48] or "tt-tiktok"
+    page = """<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Message Mia</title>
+<style>
+ *{box-sizing:border-box;margin:0;padding:0} body{background:#0a0608;color:#f0e8ec;font-family:system-ui,-apple-system,sans-serif;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:64px 20px}
+ .w{width:100%;max-width:400px;text-align:center} h1{font-size:1.5rem;margin-bottom:8px} p{color:#a58b98;font-size:.92rem;line-height:1.5;margin-bottom:22px}
+ a.b{display:block;padding:16px;border-radius:12px;text-decoration:none;font-weight:600;margin-bottom:12px;color:#fff}
+ .main{background:linear-gradient(135deg,#00B2FF,#006AFF);font-size:1.05rem} .alt{background:#130c10;border:1px solid #2a1822;color:#f0e8ec;font-weight:500;font-size:.9rem}
+ .tip{margin-top:26px;padding:14px;border:1px dashed #4a2a3a;border-radius:10px;color:#c9aebb;font-size:.85rem;line-height:1.5}
+</style></head><body><div class="w">
+ <h1>Message Mia &#128172;</h1>
+ <p>Tap the button to open Messenger and say hi.</p>
+ <a id="app" class="b main" href="#">Open Messenger</a>
+ <a id="web" class="b alt" href="#">Open in browser instead</a>
+ <div class="tip"><b>Not opening?</b> Tap the <b>&bull;&bull;&bull;</b> (top right) &rarr; <b>Open in browser</b>, then tap the button again.</div>
+</div>
+<script>
+ var PAGE="399823799880555", REF="__REF__";
+ var ua=navigator.userAgent, android=/Android/i.test(ua);
+ var web="https://m.me/"+PAGE+"?ref="+encodeURIComponent(REF);
+ var appLink = android
+   ? "intent://m.me/"+PAGE+"?ref="+encodeURIComponent(REF)+"#Intent;scheme=https;package=com.facebook.orca;S.browser_fallback_url="+encodeURIComponent(web)+";end"
+   : "fb-messenger://user-thread/"+PAGE;
+ function beacon(n){ try{ fetch("/go/"+n+"?source=tiktok",{mode:"no-cors",redirect:"manual",keepalive:true}); }catch(e){} }
+ var a=document.getElementById("app"), w=document.getElementById("web");
+ a.href=appLink; a.addEventListener("click",function(){ beacon("tt-messenger-app"); });
+ w.href=web; w.addEventListener("click",function(){ beacon("tt-messenger-web"); });
+</script></body></html>""".replace("__REF__", ref)
+    return page, 200, {"Content-Type": "text/html; charset=utf-8"}
 
 
 @app.route("/tiktok")
