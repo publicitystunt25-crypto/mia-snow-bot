@@ -5273,6 +5273,8 @@ def chat_bridge():
    : "fb-messenger://user-thread/"+PAGE;
  function beacon(n){ try{ fetch("/go/"+n+"?source=tiktok",{mode:"no-cors",redirect:"manual",keepalive:true}); }catch(e){} }
  var a=document.getElementById("app"), w=document.getElementById("web");
+ var ios0=/iPhone|iPad|iPod/i.test(ua);
+ if(ios0){ a.style.display="none"; w.className="b main"; }   // iOS: custom app links are blocked inside TikTok, so only offer Safari
  a.href=appLink; a.addEventListener("click",function(){ beacon("tt-messenger-app"); });
  var ios=/iPhone|iPad|iPod/i.test(ua);
  w.href = ios ? "x-safari-"+web : web;   // iOS: ask Safari to open it directly
