@@ -5273,8 +5273,13 @@ def chat_bridge():
    : "fb-messenger://user-thread/"+PAGE;
  function beacon(n){ try{ fetch("/go/"+n+"?source=tiktok",{mode:"no-cors",redirect:"manual",keepalive:true}); }catch(e){} }
  var a=document.getElementById("app"), w=document.getElementById("web");
- var ios0=/iPhone|iPad|iPod/i.test(ua);
- if(ios0){ a.style.display="none"; w.className="b main"; }   // iOS: custom app links are blocked inside TikTok, so only offer Safari
+ var ios0=/iPhone|iPad|iPod/i.test(ua), inTT=/musical_ly|Bytedance|TikTok|trill/i.test(ua);
+ // Outside TikTok's browser (e.g. Safari) m.me opens the Messenger app by itself: go straight there.
+ if(!inTT){ location.replace(web); }
+ // iPhone inside TikTok: no app/Safari links are allowed, only TikTok's own menu can leave. Show just that.
+ if(ios0 && inTT){ a.style.display="none"; w.style.display="none";
+   var t=document.querySelector(".tip"); t.style.cssText="margin-top:8px;padding:20px;border:2px solid #006AFF;border-radius:14px;font-size:1.05rem;color:#fff;line-height:1.6";
+   t.innerHTML="To message Mia:<br><b>1.</b> Tap the <b>&bull;&bull;&bull;</b> at the top right<br><b>2.</b> Tap <b>Open in browser</b><br>It opens Messenger for you."; }
  a.href=appLink; a.addEventListener("click",function(){ beacon("tt-messenger-app"); });
  var ios=/iPhone|iPad|iPod/i.test(ua);
  w.href = ios ? "x-safari-"+web : web;   // iOS: ask Safari to open it directly
