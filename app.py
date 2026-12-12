@@ -317,10 +317,16 @@ def _daily_heartbeat_loop():
 threading.Thread(target=_daily_heartbeat_loop, daemon=True).start()
 
 
+# Comment bot switch: paused unless COMMENT_BOT_PAUSED=0
+COMMENT_BOT_PAUSED = os.environ.get("COMMENT_BOT_PAUSED", "1") != "0"
+
 # ── Comment queue processor (50/hour = 1 every 72 seconds) ───────────────────
 def _comment_queue_loop():
     time.sleep(30)  # let app finish starting up
     while True:
+        if COMMENT_BOT_PAUSED:
+            time.sleep(60)
+            continue
         try:
             conn = get_conn()
             cur = conn.cursor()
@@ -2827,6 +2833,8 @@ def log_comment_reply(post_id, comment_id, commenter_id, commenter_name, reply_t
 
 
 def handle_comment(comment_id, comment_text, post_id="", commenter_name="", commenter_id=""):
+    if COMMENT_BOT_PAUSED:
+        return
     # Emoji-only posts — no cap, no Claude, just reply to everyone
     if post_id and post_id in EMOJI_ONLY_POSTS:
         delay = random.randint(30, 120)
@@ -6030,6 +6038,8 @@ def handle_ig_reply(sender_id):
 
 
 def handle_ig_comment(comment_id, comment_text, commenter_id):
+    if COMMENT_BOT_PAUSED:
+        return
     time.sleep(random.randint(30, 120))
     profile = get_fan_profile(commenter_id)
     if not profile:
