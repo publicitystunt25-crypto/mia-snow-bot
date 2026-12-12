@@ -1038,7 +1038,7 @@ def bot_replies_today(user_id):
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(
-        "SELECT COUNT(*) FROM messages WHERE user_id = %s AND role = 'assistant' AND created_at >= NOW() - INTERVAL '24 hours'",
+        "SELECT COUNT(*) FROM messages WHERE user_id = %s AND role = 'assistant' AND created_at >= NOW() - INTERVAL '24 hours' AND content NOT LIKE '%%/go/good-off-you-video%%'",
         (user_id,)
     )
     count = cur.fetchone()[0]
@@ -2322,10 +2322,15 @@ def handle_reply(sender_id):
         print(f"[handle_reply] responding to {sender_id} funnel={funnel_complete} in_quiet={in_quiet_period}")
 
         # Daily reply cap — stop burning credits on fans who just want to chat
+        import re as _re_cap_mod
+        _re_cap = _re_cap_mod.compile(r"\b(link|album|song|songs|music|stream|spotify|apple|youtube|where (can|do) i (find|listen|hear|watch)|how (do|can) i (find|listen|hear|get))\b", _re_cap_mod.I)
         _bot_replies_today = bot_replies_today(sender_id)
         _has_any_link = profile and (profile.get("sent_blast_list") or profile.get("listened_to_music") or profile.get("sent_soulties") or profile.get("sent_single"))
         _daily_cap = 3 if _has_any_link else 5
-        if _bot_replies_today >= _daily_cap and not is_business and not _video_push:
+        _asked_link = any(_re_cap.search(m or "") for m in messages)
+        if _bot_replies_today >= _daily_cap and _asked_link:
+            print(f"[daily_cap] {sender_id} over cap but asked for a link/music — answering anyway")
+        if _bot_replies_today >= _daily_cap and not is_business and not _video_push and not _asked_link:
             print(f"[daily_cap] silencing {sender_id} — {_bot_replies_today} bot replies today (cap={_daily_cap})")
             for msg in messages:
                 save_message(sender_id, "user", msg)
@@ -5469,6 +5474,34 @@ def tracked_link(name):
     if name == "soulties" and source.lower().startswith("tiktok"):
         return _redirect("/tiktok")
     return _redirect(destination)
+
+
+@app.route("/dashboard/send-album-link", methods=["POST"])
+def send_album_link():
+    """Send one fan the tracked Soul Ties link (for fans who asked for it and got no answer). Only if their last message is unanswered."""
+    if request.args.get("password", "") != DASHBOARD_PASSWORD:
+        return jsonify({"error": "unauthorized"}), 401
+    uid = request.args.get("user_id", "").strip()
+    if not uid:
+        return jsonify({"error": "user_id required"}), 400
+    conn = get_conn(); cur = conn.cursor()
+    try:
+        cur.execute("SELECT role FROM messages WHERE user_id = %s ORDER BY created_at DESC, id DESC LIMIT 1", (uid,))
+        last = cur.fetchone()
+        cur.execute("SELECT COALESCE(is_blocked, FALSE) FROM fan_profiles WHERE user_id = %s", (uid,))
+        blocked = cur.fetchone()
+    finally:
+        cur.close(); conn.close()
+    if not last or last[0] != "user":
+        return jsonify({"error": "fan is not waiting on a reply"}), 409
+    if blocked and blocked[0]:
+        return jsonify({"error": "fan is blocked"}), 409
+    text = request.args.get("text") or f"of course 🤍 here's the whole album, Soul Ties: {make_link('music', uid)}"
+    if "/go/" not in text:
+        text = text + " " + make_link("music", uid)
+    save_message(uid, "assistant", text)
+    send_message(uid, text)
+    return jsonify({"sent": True, "text": text})
 
 
 @app.route("/dashboard/delete-test-clicks", methods=["POST"])
