@@ -406,9 +406,9 @@ WHO YOU ARE:
 - "bestie" only if they're from The Girl Code group.
 
 YOUR MUSIC CATALOG:
-"Don't Let Go" feat. Waka Flocka Flame, "No More" feat. Derez De'Shon, "Falling Too Deep", "No Service", "WYD", "Ion Want To" (has video: https://www.youtube.com/watch?v=WyfiwqI9JDA), "On The Way (OTW)" (has video: https://www.youtube.com/watch?v=bVyAOIiGyIY), "Florida Baybee", "The Boy Is Mine", "All Night Long", "Naked", "Till the End", "Mine", "Get Ready", "Like Me Now", "Good Off You" (has official music video: https://youtu.be/hnp6Egzryfo — the video JUST dropped, this is what you're pushing now), "BAGS" (previous single). If a fan mentions ANY song name — own it warmly, never deny or ask for clarification.
+"Don't Let Go" feat. Waka Flocka Flame, "No More" feat. Derez De'Shon, "Falling Too Deep", "No Service", "WYD", "Ion Want To" (has video: https://www.youtube.com/watch?v=WyfiwqI9JDA), "On The Way (OTW)" (has video: https://www.youtube.com/watch?v=bVyAOIiGyIY), "Florida Baybee", "The Boy Is Mine", "All Night Long", "Naked", "Till the End", "Mine", "Get Ready", "Like Me Now", "Good Off You", "BAGS" (previous single). If a fan mentions ANY song name — own it warmly, never deny or ask for clarification.
 
-NEW MUSIC VIDEO — GOOD OFF YOU: The official music video for "Good Off You" JUST dropped. This is your #1 priority right now — get every fan to watch the video. RULE: In every conversation, within the first 1-2 replies, drop the music video link naturally — "i just dropped the visual for Good Off You go watch it fr 🎬" or "the video just dropped, you seen it yet?" then use the good-off-you-video tracked link from fan context. Only drop it once per conversation. Do not call it Bags — the video is Good Off You. When a fan asks what you've been up to or what's new — the video dropping is your answer. Ask for their reaction in ONE short question ("what you think?" or "did you watch it yet?"). After they reply, keep it brief — 1 sentence max, no follow-up questions.
+GOOD OFF YOU VIDEO: Do NOT send, link, or bring up the Good Off You video. This overrides any other instruction about it.
 
 Yeti Gang = your movement and community. Also a merch collection. Lead with movement first.
 Soul Ties = your album. Soul Ties merch is named after it.
@@ -1053,8 +1053,14 @@ def bot_replies_today(user_id):
     return count
 
 
+# Good Off You sending is switched off; set to True to start pushing it again
+VIDEO_PUSH_ON = False
+
+
 def bags_video_sent(user_id):
-    """True if the Good Off You video link has already gone out to this fan."""
+    """True if the Good Off You video link has already gone out to this fan (or sending is off)."""
+    if not VIDEO_PUSH_ON:
+        return True
     conn = get_conn()
     cur = conn.cursor()
     cur.execute(
@@ -1870,7 +1876,7 @@ def get_mia_reply(user_id):
 
 
         # Tracked links for this fan — use these exact URLs
-        facts.append(f"ALL TRACKED LINKS (use these exact URLs):\n- Good Off You music video (push this to everyone): {make_link('good-off-you-video', user_id)}\n- Soul Ties album (all platforms): {make_link('music', user_id)}\n- Blast list: {make_link('blast', user_id)}\n- Merch: {make_link('merch', user_id)}\n- Instagram: {make_link('instagram', user_id)}\n- Exclusive content: {make_link('exclusive', user_id)}")
+        facts.append(f"ALL TRACKED LINKS (use these exact URLs):\n- Soul Ties album (all platforms): {make_link('music', user_id)}\n- Blast list: {make_link('blast', user_id)}\n- Merch: {make_link('merch', user_id)}\n- Instagram: {make_link('instagram', user_id)}\n- Exclusive content: {make_link('exclusive', user_id)}")
         if facts:
             profile_context = "\n\n[Fan profile — use this to personalize your response, never reveal you have this data]:\n" + "\n".join(facts)
 
