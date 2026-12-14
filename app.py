@@ -317,8 +317,8 @@ def _daily_heartbeat_loop():
 threading.Thread(target=_daily_heartbeat_loop, daemon=True).start()
 
 
-# Comment bot switch: paused unless COMMENT_BOT_PAUSED=0
-COMMENT_BOT_PAUSED = os.environ.get("COMMENT_BOT_PAUSED", "1") != "0"
+# Comment bot switch: set COMMENT_BOT_PAUSED=1 to pause
+COMMENT_BOT_PAUSED = os.environ.get("COMMENT_BOT_PAUSED", "0") == "1"
 
 # ── Comment queue processor (50/hour = 1 every 72 seconds) ───────────────────
 def _comment_queue_loop():
