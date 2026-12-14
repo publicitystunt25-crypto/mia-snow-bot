@@ -7043,6 +7043,42 @@ def video_catchup():
     return jsonify({"dry_run": False, "sent": len(sent), "user_ids": sent})
 
 
+@app.route("/dashboard/video-push", methods=["POST"])
+def video_push():
+    """Send Good Off You to fans who wrote in the last 23h (Meta's reply window) and haven't had it."""
+    if request.args.get("password", "") != DASHBOARD_PASSWORD:
+        return jsonify({"error": "unauthorized"}), 401
+    dry_run = request.args.get("dry_run", "1") != "0"
+    conn = get_conn(); cur = conn.cursor()
+    cur.execute("""
+        SELECT m.user_id, COALESCE(fp.listened_to_music, FALSE) FROM messages m
+        LEFT JOIN fan_profiles fp ON fp.user_id = m.user_id
+        WHERE m.role = 'user' AND m.created_at >= NOW() - INTERVAL '23 hours'
+          AND COALESCE(fp.is_blocked, FALSE) = FALSE
+          AND COALESCE(fp.flagged_beggar, FALSE) = FALSE
+          AND COALESCE(fp.stop_responding, FALSE) = FALSE
+        GROUP BY m.user_id, fp.listened_to_music
+        ORDER BY MAX(m.created_at) DESC
+    """)
+    rows = cur.fetchall(); cur.close(); conn.close()
+    targets = [u for u, listened in rows
+               if not is_paused(u) and not bags_video_sent(u)
+               and not tiktok_video_hold(u) and not music_link_awaiting(u, bool(listened))]
+    if dry_run:
+        return jsonify({"dry_run": True, "active": len(rows), "count": len(targets)})
+    sent = 0
+    for uid in targets:
+        msg = random.choice([
+            "hey \U0001f90d we're so close to 1K on Good Off You, go watch it for me? {link}",
+            "heyy \U0001f90d i'm almost at 1K views on Good Off You, help me get there {link}",
+        ]).format(link=make_link("good-off-you-video", uid))
+        save_message(uid, "assistant", msg)
+        send_message(uid, msg)
+        sent += 1
+        time.sleep(1.5)
+    return jsonify({"dry_run": False, "sent": sent})
+
+
 @app.route("/internal/recent-convos")
 def internal_recent_convos():
     """Return last 5 messages from the 20 most recently active fans."""
